@@ -45,5 +45,9 @@ export function createDatabase(dbPath: string = ":memory:"): Db {
 }
 
 export function defaultDbPath(): string {
+  // Vercel's /var/task filesystem is read-only; /tmp is the only writable directory in serverless functions.
+  if (process.env.VERCEL) {
+    return path.join("/tmp", "app.db");
+  }
   return path.join(process.cwd(), "data", "app.db");
 }
