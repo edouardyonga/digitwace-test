@@ -1,0 +1,32 @@
+{
+  "name": "digitwace-payment-system",
+  "version": "1.0.0",
+  "description": "Mini-système de paiement — test technique fullstack",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:ui": "esbuild src/frontend/app.ts --bundle --outfile=public/app.js --format=esm --target=es2020",
+    "dev:ui": "esbuild src/frontend/app.ts --bundle --outfile=public/app.js --format=esm --target=es2020 --watch",
+    "dev": "npm run build:ui && tsx watch src/server.ts",
+    "start": "npm run build:ui && tsx src/server.ts",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "async-mutex": "^0.5.0",
+    "better-sqlite3": "^13.2.0",
+    "fastify": "^5.12.8"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
