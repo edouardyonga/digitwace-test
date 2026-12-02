@@ -29,7 +29,7 @@ export default async function handler(
   app.server.emit("request", req, res);
 }
 
-if (!process.env.VERCEL) {
+async function startLocalServer(): Promise<void> {
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
   const dbPath = process.env.DB_PATH ?? defaultDbPath();
@@ -44,4 +44,8 @@ if (!process.env.VERCEL) {
     console.error(err);
     process.exit(1);
   }
+}
+
+if (!process.env.VERCEL) {
+  void startLocalServer();
 }
