@@ -194,9 +194,5 @@ export async function createDatabase(dbPath: string = ":memory:"): Promise<Db> {
 }
 
 export function defaultDbPath(): string {
-  // Sur Vercel, seul /tmp est accessible en écriture (stockage éphémère de démonstration).
-  if (process.env.VERCEL) {
-    return path.join("/tmp", "app.db");
-  }
   return path.join(process.cwd(), "data", "app.db");
 }
