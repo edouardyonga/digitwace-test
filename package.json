@@ -6,9 +6,11 @@
   "type": "module",
   "scripts": {
     "build:ui": "esbuild src/frontend/app.ts --bundle --outfile=public/app.js --format=esm --target=es2020",
+    "build:prod": "npm run build:ui && tsc -p tsconfig.build.json",
     "dev:ui": "esbuild src/frontend/app.ts --bundle --outfile=public/app.js --format=esm --target=es2020 --watch",
     "dev": "npm run build:ui && tsx watch src/server.ts",
     "start": "npm run build:ui && tsx src/server.ts",
+    "start:prod": "node dist/src/server.js",
     "test": "vitest run",
     "test:watch": "vitest"
   },
