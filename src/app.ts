@@ -1,5 +1,6 @@
 import Fastify from "fastify";
 import fastifyStatic from "@fastify/static";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Db } from "./db.js";
@@ -15,6 +16,15 @@ import type {
 } from "./types.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+function resolvePublicDir(): string {
+  const candidates = [
+    path.join(__dirname, "..", "public"),
+    path.join(__dirname, "..", "..", "public"),
+    path.join(process.cwd(), "public"),
+  ];
+  return candidates.find((dir) => fs.existsSync(dir)) ?? candidates[0];
+}
 
 export interface AppServices {
   users: UserService;
@@ -32,7 +42,7 @@ export async function buildApp(db: Db, services: AppServices = createServices(db
   const app = Fastify({ logger: false });
 
   await app.register(fastifyStatic, {
-    root: path.join(__dirname, "..", "public"),
+    root: resolvePublicDir(),
     prefix: "/",
   });
 
