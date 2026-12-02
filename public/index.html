@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DIGITWACE — Paiements FCFA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="atmosphere" aria-hidden="true"></div>
+    <div id="toast" class="toast" hidden role="status"></div>
+
+    <!-- Accueil : premier écran sans session -->
+    <section id="onboarding" class="screen onboarding" hidden>
+      <div class="onboarding-inner">
+        <p class="brand-mark">DIGITWACE</p>
+        <p class="tagline">Paiements fiables en FCFA</p>
+        <form id="create-user-form" class="onboard-form" novalidate>
+          <label>
+            Nom du titulaire
+            <input name="name" type="text" required autocomplete="name" placeholder="Aminata Diallo" />
+          </label>
+          <label>
+            Solde initial
+            <div class="input-with-unit">
+              <input
+                name="initialBalance"
+                type="number"
+                min="0"
+                step="1"
+                required
+                value="100000"
+              />
+              <span>FCFA</span>
+            </div>
+          </label>
+          <p id="onboard-error" class="form-error" hidden></p>
+          <button type="submit" class="btn-primary">Ouvrir un compte</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Console : solde + journal -->
+    <section id="console" class="screen console" hidden>
+      <header class="console-top">
+        <p class="brand-mark brand-mark--compact">DIGITWACE</p>
+        <button type="button" id="btn-reset" class="btn-ghost">Changer de compte</button>
+      </header>
+
+      <div class="console-grid">
+        <div class="balance-panel">
+          <p class="holder-line">
+            <span id="holder-name" class="holder-name"></span>
+            <button type="button" id="btn-copy-id" class="id-chip" title="Copier l’identifiant">
+              <span id="holder-id-short"></span>
+            </button>
+          </p>
+          <p class="balance-label">Solde disponible</p>
+          <p id="balance-block" class="balance-block">
+            <span id="balance-value" class="balance-value">—</span>
+            <span class="balance-currency">FCFA</span>
+          </p>
+          <div class="balance-actions">
+            <button type="button" id="btn-pay" class="btn-primary">Payer</button>
+            <button type="button" id="btn-lookup-toggle" class="btn-secondary">
+              Retrouver une référence
+            </button>
+          </div>
+
+          <form id="lookup-form" class="lookup-bar" hidden>
+            <label class="sr-only" for="lookup-reference">Référence</label>
+            <input
+              id="lookup-reference"
+              name="reference"
+              type="text"
+              required
+              placeholder="PAY-…"
+              autocomplete="off"
+            />
+            <button type="submit" class="btn-secondary">Chercher</button>
+          </form>
+          <p id="lookup-feedback" class="inline-feedback" hidden></p>
+        </div>
+
+        <aside class="journal-panel">
+          <div class="journal-head">
+            <h2>Journal</h2>
+            <button type="button" id="btn-refresh" class="btn-ghost btn-ghost--sm">Actualiser</button>
+          </div>
+          <div id="journal" class="journal" aria-live="polite"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Panneau de paiement -->
+    <div id="pay-overlay" class="sheet-overlay" hidden>
+      <div
+        id="pay-sheet"
+        class="sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pay-sheet-title"
+      >
+        <div class="sheet-head">
+          <h2 id="pay-sheet-title">Nouveau paiement</h2>
+          <button type="button" id="btn-pay-close" class="btn-ghost" aria-label="Fermer">
+            Fermer
+          </button>
+        </div>
+        <form id="payment-form" class="pay-form" novalidate>
+          <label>
+            Montant
+            <div class="input-with-unit input-with-unit--lg">
+              <input
+                name="amount"
+                type="number"
+                min="1"
+                step="1"
+                required
+                value="30000"
+              />
+              <span>FCFA</span>
+            </div>
+          </label>
+          <label>
+            Clé d’idempotence
+            <input
+              name="idempotencyKey"
+              type="text"
+              required
+              placeholder="commande-123"
+              autocomplete="off"
+            />
+          </label>
+          <label class="toggle-row">
+            <input name="simulateFailure" type="checkbox" />
+            <span>Simuler une erreur technique</span>
+          </label>
+          <p id="pay-feedback" class="inline-feedback" hidden></p>
+          <details id="pay-details" class="tech-details" hidden>
+            <summary>Détail technique</summary>
+            <pre id="pay-details-body"></pre>
+          </details>
+          <div class="sheet-actions">
+            <button type="button" id="btn-pay-cancel" class="btn-secondary">Annuler</button>
+            <button type="submit" class="btn-primary">Confirmer le paiement</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
