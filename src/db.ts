@@ -1,8 +1,33 @@
-import Database from "better-sqlite3";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
+import type { BindParams, Database as SqlJsDatabase, SqlJsStatic, SqlValue } from "sql.js";
 
-export type Db = Database.Database;
+const require = createRequire(import.meta.url);
+const initSqlJs = require("sql.js/dist/sql-wasm-inline.js") as (
+  config?: unknown,
+) => Promise<SqlJsStatic>;
+
+let sqlStaticPromise: Promise<SqlJsStatic> | null = null;
+
+function getSqlStatic(): Promise<SqlJsStatic> {
+  if (!sqlStaticPromise) {
+    sqlStaticPromise = initSqlJs();
+  }
+  return sqlStaticPromise;
+}
+
+export interface PreparedStatement {
+  run(...args: unknown[]): void;
+  get(...args: unknown[]): unknown;
+  all(...args: unknown[]): unknown[];
+}
+
+export interface Db {
+  exec(sql: string): void;
+  prepare(sql: string): PreparedStatement;
+  close(): void;
+}
 
 const SCHEMA = `
   PRAGMA foreign_keys = ON;
@@ -31,21 +56,145 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS idx_payments_reference ON payments(reference);
 `;
 
-export function createDatabase(dbPath: string = ":memory:"): Db {
+function normalizeParams(args: unknown[]): BindParams | undefined {
+  if (args.length === 0) {
+    return undefined;
+  }
+
+  if (
+    args.length === 1 &&
+    typeof args[0] === "object" &&
+    args[0] !== null &&
+    !Array.isArray(args[0]) &&
+    !(args[0] instanceof Uint8Array)
+  ) {
+    const raw = args[0] as Record<string, unknown>;
+    const mapped: Record<string, SqlValue> = {};
+    for (const [key, value] of Object.entries(raw)) {
+      const prefixedKey =
+        key.startsWith("@") || key.startsWith(":") || key.startsWith("$")
+          ? key
+          : `@${key}`;
+      mapped[prefixedKey] = (value ?? null) as SqlValue;
+    }
+    return mapped;
+  }
+
+  return args.map((value) => (value ?? null) as SqlValue);
+}
+
+class SqlJsWrapper implements Db {
+  private inTransaction = false;
+  private closed = false;
+
+  constructor(
+    private readonly raw: SqlJsDatabase,
+    private readonly dbPath: string,
+  ) {}
+
+  private persist(): void {
+    if (this.dbPath === ":memory:" || this.closed) {
+      return;
+    }
+    const data = this.raw.export();
+    fs.writeFileSync(this.dbPath, Buffer.from(data));
+  }
+
+  exec(sql: string): void {
+    const normalized = sql.trim().replace(/;+$/, "").toUpperCase();
+    this.raw.exec(sql);
+
+    if (normalized === "BEGIN" || normalized === "BEGIN IMMEDIATE" || normalized === "BEGIN EXCLUSIVE") {
+      this.inTransaction = true;
+    } else if (normalized === "COMMIT" || normalized === "END") {
+      this.inTransaction = false;
+      this.persist();
+    } else if (normalized === "ROLLBACK") {
+      this.inTransaction = false;
+    }
+  }
+
+  prepare(sql: string): PreparedStatement {
+    return {
+      run: (...args: unknown[]) => {
+        const stmt = this.raw.prepare(sql);
+        try {
+          const params = normalizeParams(args);
+          if (params !== undefined) {
+            stmt.bind(params);
+          }
+          stmt.step();
+        } finally {
+          stmt.free();
+        }
+        if (!this.inTransaction) {
+          this.persist();
+        }
+      },
+      get: (...args: unknown[]) => {
+        const stmt = this.raw.prepare(sql);
+        try {
+          const params = normalizeParams(args);
+          if (params !== undefined) {
+            stmt.bind(params);
+          }
+          if (!stmt.step()) {
+            return undefined;
+          }
+          return stmt.getAsObject();
+        } finally {
+          stmt.free();
+        }
+      },
+      all: (...args: unknown[]) => {
+        const stmt = this.raw.prepare(sql);
+        try {
+          const params = normalizeParams(args);
+          if (params !== undefined) {
+            stmt.bind(params);
+          }
+          const rows: Record<string, SqlValue>[] = [];
+          while (stmt.step()) {
+            rows.push(stmt.getAsObject());
+          }
+          return rows;
+        } finally {
+          stmt.free();
+        }
+      },
+    };
+  }
+
+  close(): void {
+    if (this.closed) {
+      return;
+    }
+    this.persist();
+    this.raw.close();
+    this.closed = true;
+  }
+}
+
+export async function createDatabase(dbPath: string = ":memory:"): Promise<Db> {
+  const SQL = await getSqlStatic();
+
+  let initialData: Uint8Array | undefined;
   if (dbPath !== ":memory:") {
     const dir = path.dirname(dbPath);
     fs.mkdirSync(dir, { recursive: true });
+    if (fs.existsSync(dbPath)) {
+      initialData = fs.readFileSync(dbPath);
+    }
   }
 
-  const db = new Database(dbPath);
-  db.pragma("journal_mode = WAL");
-  db.pragma("foreign_keys = ON");
+  const rawDb = initialData ? new SQL.Database(initialData) : new SQL.Database();
+  const db = new SqlJsWrapper(rawDb, dbPath);
   db.exec(SCHEMA);
   return db;
 }
 
 export function defaultDbPath(): string {
-  // Vercel's /var/task filesystem is read-only; /tmp is the only writable directory in serverless functions.
+  // Sur Vercel, seul /tmp est accessible en écriture (stockage éphémère de démonstration).
   if (process.env.VERCEL) {
     return path.join("/tmp", "app.db");
   }
