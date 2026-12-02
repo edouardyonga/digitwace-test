@@ -15,7 +15,7 @@ L’application est une API REST Fastify servie avec une interface web statique 
 | Entrée HTTP & serveur | [`src/server.ts`](src/server.ts), [`src/app.ts`](src/app.ts) | Démarre Fastify, sert `public/`, expose les routes REST et traduit les erreurs métier (`ValidationError` → `400`, `NotFoundError` → `404`). |
 | Domaine monétaire | [`src/money.ts`](src/money.ts) | Parse et valide strictement les montants en **entiers FCFA** sûrs (`Number.isInteger`, `Number.isSafeInteger`). |
 | Services métier | [`src/services/user.service.ts`](src/services/user.service.ts), [`src/services/payment.service.ts`](src/services/payment.service.ts) | Gestion des comptes utilisateurs, verrouillage par utilisateur, idempotence et orchestration transactionnelle des paiements. |
-| Persistance | [`src/db.ts`](src/db.ts) | Initialise SQLite (`WAL`, `foreign_keys = ON`) et crée le schéma `users` / `payments` avec contraintes d’intégrité. |
+| Persistance | [`src/db.ts`](src/db.ts) | Initialise SQLite via `sql.js` (WASM, `foreign_keys = ON`) et crée le schéma `users` / `payments` avec contraintes d’intégrité. |
 | Interface utilisateur | [`src/frontend/app.ts`](src/frontend/app.ts), [`public/index.html`](public/index.html), [`public/styles.css`](public/styles.css) | Client TypeScript compilé vers [`public/app.js`](public/app.js) via `esbuild` (accueil, solde, paiement, rejoue idempotente, journal et recherche par référence). |
 
 ### Cycle de vie d’un paiement (`POST /payments`)
@@ -51,9 +51,9 @@ Requête POST /payments
 - **Choix** : les montants et soldes sont stockés en `INTEGER` dans SQLite et validés côté TypeScript via `parseAmount` ([`src/money.ts`](src/money.ts)).
 - **Pourquoi** : le franc CFA n’a pas de centimes ; manipuler uniquement des entiers sûrs élimine les erreurs d’arrondi IEEE-754 (`0.1 + 0.2`) et rejette explicitement les montants décimaux (`10.5`), nuls ou négatifs (`HTTP 400`).
 
-### 2. SQLite (`better-sqlite3`) en mode WAL + `BEGIN IMMEDIATE`
-- **Choix** : base embarquée synchrone `better-sqlite3` avec `PRAGMA journal_mode = WAL`, `PRAGMA foreign_keys = ON` et transactions `BEGIN IMMEDIATE`.
-- **Pourquoi** : zéro configuration externe pour l’évaluateur tout en conservant de vraies garanties ACID. `BEGIN IMMEDIATE` pose un verrou d’écriture dès l’ouverture de la transaction, empêchant deux écritures concurrentes de lire le même solde avant de débiter.
+### 2. SQLite (`sql.js` WebAssembly) + `BEGIN IMMEDIATE`
+- **Choix** : base SQLite embarquée via `sql.js` (WebAssembly, sans binaire natif C++), avec `PRAGMA foreign_keys = ON`, transactions `BEGIN IMMEDIATE` et persistance fichier (`data/app.db` en local, `/tmp/app.db` éphémère sur Vercel).
+- **Pourquoi** : zéro dépendance native ou configuration externe (compatible exécution locale et démo serverless Vercel) tout en conservant les garanties ACID SQLite et l’ordre strict des écritures.
 
 ### 3. Mutex asynchrone par utilisateur (`async-mutex`)
 - **Choix** : une file d’attente par `userId` (`Map<string, Mutex>`) dans `PaymentService`.

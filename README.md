@@ -17,7 +17,7 @@ Application de démonstration pour un test technique fullstack : gestion d’uti
 | Environnement | Node.js 20+ |
 | Langage | TypeScript |
 | API | Fastify |
-| Stockage | SQLite (`better-sqlite3`) |
+| Stockage | SQLite (`sql.js` WebAssembly) |
 | Tests | Vitest |
 | Interface | Console de suivi (HTML/CSS + TypeScript → `public/app.js` via esbuild) |
 
