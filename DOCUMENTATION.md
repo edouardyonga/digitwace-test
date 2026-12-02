@@ -52,8 +52,8 @@ Requête POST /payments
 - **Pourquoi** : le franc CFA n’a pas de centimes ; manipuler uniquement des entiers sûrs élimine les erreurs d’arrondi IEEE-754 (`0.1 + 0.2`) et rejette explicitement les montants décimaux (`10.5`), nuls ou négatifs (`HTTP 400`).
 
 ### 2. SQLite (`sql.js` WebAssembly) + `BEGIN IMMEDIATE`
-- **Choix** : base SQLite embarquée via `sql.js` (WebAssembly, sans binaire natif C++), avec `PRAGMA foreign_keys = ON`, transactions `BEGIN IMMEDIATE` et persistance fichier (`data/app.db` en local, `/tmp/app.db` éphémère sur Vercel).
-- **Pourquoi** : zéro dépendance native ou configuration externe (compatible exécution locale et démo serverless Vercel) tout en conservant les garanties ACID SQLite et l’ordre strict des écritures.
+- **Choix** : base SQLite embarquée via `sql.js` (WebAssembly, sans binaire natif C++), avec `PRAGMA foreign_keys = ON`, transactions `BEGIN IMMEDIATE` et persistance fichier (`data/app.db` en local).
+- **Pourquoi** : zéro dépendance native ou configuration externe pour l’évaluateur tout en conservant les garanties ACID SQLite et l’ordre strict des écritures.
 
 ### 3. Mutex asynchrone par utilisateur (`async-mutex`)
 - **Choix** : une file d’attente par `userId` (`Map<string, Mutex>`) dans `PaymentService`.

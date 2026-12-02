@@ -46,16 +46,6 @@ npm run build:ui   # ou npm run dev:ui (mode observation)
 npm run dev
 ```
 
-## Déploiement (Fly.io)
-
-Un `Dockerfile` et un `fly.toml` sont prêts avec persistance SQLite sur un volume monté (`/data/app.db`) et sonde `/health` :
-
-```bash
-fly launch --no-deploy          # ou fly apps create <nom-app> (adapter app dans fly.toml)
-fly volumes create digitwace_data --region cdg --size 1
-fly deploy --ha=false           # 1 seule Machine pour SQLite + mutex en mémoire
-```
-
 ## Tests automatisés
 
 Les scénarios A à E du sujet (plus la validation des montants) :
