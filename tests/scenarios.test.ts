@@ -26,7 +26,7 @@ describe("Scénarios de paiement A–E", () => {
   let services: AppServices;
 
   beforeEach(async () => {
-    db = createDatabase(":memory:");
+    db = await createDatabase(":memory:");
     services = createServices(db);
     app = await buildApp(db, services);
   });
